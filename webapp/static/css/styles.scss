@@ -1887,7 +1887,40 @@ body {
 
   input[type="range"] {
     min-width: 0;
+    height: 6px;
     flex: 1;
+    border: 0;
+    border-radius: 999px;
+    appearance: none;
+    background: linear-gradient(
+      to right,
+      var(--accent-cyan) calc(var(--val) * 1%),
+      var(--bg-input) calc(var(--val) * 1%)
+    );
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+      width: 15px;
+      height: 15px;
+      box-sizing: border-box;
+      border: 2px solid var(--text-primary);
+      border-radius: 50%;
+      appearance: none;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px rgb(0 234 255 / 85%);
+      cursor: pointer;
+    }
+
+    &::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      box-sizing: border-box;
+      border: 2px solid var(--text-primary);
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px rgb(0 234 255 / 85%);
+      cursor: pointer;
+    }
   }
 
   .slider-value {
