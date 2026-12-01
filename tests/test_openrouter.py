@@ -131,7 +131,7 @@ def test_openrouter_reasoning_effort_is_forwarded_when_allowed(model, enabled, e
     })
 
 
-def test_reasoning_efforts_only_apply_to_openrouter_thinking_models():
+def test_default_reasoning_efforts_only_apply_to_openrouter_thinking_models():
     with patch.dict("modules.chatbot.model_info", {
         "router/default": {"vendor": "openrouter", "thinking": True},
         "router/custom": {

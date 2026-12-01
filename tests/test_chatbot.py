@@ -57,6 +57,34 @@ def test_model_default_omits_temperature_for_openai_compatible_server(openai_cla
     assert "temperature" not in kwargs
 
 
+@pytest.mark.parametrize("effort", [None, "low", "high", "unsupported"])
+def test_compatible_endpoint_reasoning_effort_is_opt_in(effort):
+    """Declared efforts reach the native API field; default/invalid are omitted."""
+    metadata = {"vendor": "openai", "reasoning_efforts": ["low", "high"]}
+    with patch.dict("modules.chatbot.model_info", {"inkling": metadata}):
+        bot = ChatBot(model_name="inkling", reasoning_effort=effort)
+        bot.send_message_to_model_openai = MagicMock(return_value=iter(()))
+        original = {"extra_body": {"other_option": True}}
+        bot.send_message_to_model("Hello", args=original)
+        expected = {"extra_body": {"other_option": True}}
+        if effort in {"low", "high"}:
+            expected["reasoning_effort"] = effort
+        bot.send_message_to_model_openai.assert_called_once_with(expected)
+        assert original == {"extra_body": {"other_option": True}}
+
+
+def test_compatible_reasoning_metadata_reaches_model_picker():
+    """Always-reasoning local models offer efforts without a misleading toggle."""
+    with patch.dict("modules.chatbot.model_info", {
+        "inkling": {"vendor": "openai", "reasoning_efforts": ["minimal", "low"]},
+        "plain": {"vendor": "openai"},
+    }):
+        assert ChatBot.get_reasoning_efforts("plain") == []
+        entry = ChatBot.get_personal_model_names(["inkling"])[0]
+        assert entry["reasoning_efforts"] == ["minimal", "low"]
+        assert not entry.get("thinking")
+
+
 @patch.dict(
     "modules.chatbot.model_info",
     {

@@ -8,7 +8,7 @@ User-scope units for the TTS and inference engines:
 | `chatterbox-tts.service`    | Chatterbox | deepvirtual  | `~/dev/bordercoreai/tts/chatterbox_tts/.venv/bin/python` (isolated 3.11 venv) |
 | `qwen3-tts.service`         | Qwen3      | deepvirtual  | `~/dev/envs/bordercoreai/bin/python`             |
 | `vllm.service`              | vLLM       | deepvirtual  | Pinned `vllm/vllm-openai` Docker image           |
-| `llama-cpp.service`         | llama.cpp  | deepvirtual  | Pinned official CUDA server image                 |
+| `llama-cpp.service`         | llama.cpp  | deepvirtual  | Pinned CUDA image; pinned native runtime for Inkling |
 
 The three TTS units listen on port 5001 and carry `Conflicts=` entries naming
 the other two, so starting one automatically stops the others (mutex). Only one
@@ -71,11 +71,18 @@ The Docker image is pinned by digest and currently contains vLLM 0.25.0 and
 Transformers 5.13.0. The unit persists vLLM's compilation cache under
 `~/.cache/vllm` so subsequent starts avoid recompiling unchanged model graphs.
 
-The on-demand llama.cpp service exposes Qwen3.6 27B GGUF and Qwen3.8 27B
-GGUF on `http://127.0.0.1:8002/v1`. It conflicts with vLLM and the deepvirtual
+The on-demand llama.cpp service exposes Qwen3.6 27B, Qwen3.8 27B, Ministral 3
+14B, and Inkling 2 Mini GGUF on `http://127.0.0.1:8002/v1`. It conflicts with vLLM and the deepvirtual
 GPU TTS units because a fully offloaded 27B checkpoint uses about 17.7 GB. The shared
 `model-engine` command records the active engine, verifies the replacement's
 model identity and completion, and restores the previous engine after failure.
+
+Inkling uses its separately pinned native CUDA runtime while the other
+profiles retain the existing Docker image. See the
+[Inkling installation and operation guide](../models/inkling-2-mini/README.md)
+for its 8K context, one-request policy, GPU memory guard, and reasoning effort
+controls. Model selection starts it automatically; the shared unload action
+stops it. The former trial service and port 8003 are retired.
 
 ### Model inventory and resource boundary
 

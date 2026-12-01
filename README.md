@@ -38,6 +38,12 @@ vLLM and llama.cpp loopback APIs, with health checks and rollback. See
 [`deploy/linux/systemd/README.md`](deploy/linux/systemd/README.md) for the
 current profile inventory and deepvirtual service setup.
 
+[Inkling 2 Mini](deploy/linux/models/inkling-2-mini/README.md) is a managed
+llama.cpp model with text, vision, and selectable reasoning effort. Selecting
+it loads the model automatically; readiness, rollback, and **Unload local
+model** use the same workflow as the other managed models. It uses 8K context,
+one request slot, and a separately pinned runtime on loopback port 8002.
+
 When a local model is active, the model picker includes an **Unload local
 model** action. It stops managed inference services and releases in-process
 weights so the GPU can be used by other workloads. The selected model remains
@@ -418,7 +424,9 @@ model unload action stays available while searching.
 
 For these GPT models, select **Model default** temperature to omit the sampling
 parameter when reasoning is enabled. The app's reasoning-effort selector
-currently applies only to OpenRouter models.
+applies to OpenRouter models and OpenAI-compatible models that explicitly
+declare `reasoning_efforts`. Compatible endpoints receive the native
+`reasoning_effort` field; **Default** leaves the server setting unchanged.
 
 To run:
 

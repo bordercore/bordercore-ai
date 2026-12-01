@@ -78,6 +78,10 @@ wait_for_model() {
     local models_json compact_json
 
     while ((SECONDS < deadline)); do
+        if [[ "$base_url" == "$llama_url" ]] \
+            && systemctl --user is-failed --quiet "$llama_service"; then
+            return 1
+        fi
         if curl -fsS --max-time 2 "$base_url/health" >/dev/null 2>&1; then
             models_json=$(curl -fsS --max-time 2 "$base_url/v1/models" 2>/dev/null || true)
             compact_json=${models_json//[[:space:]]/}
@@ -94,13 +98,24 @@ wait_for_model() {
 smoke_test() {
     local base_url=$1
     local model=$2
-    local response compact_response
+    local response max_tokens=32
+
+    # Inkling always reasons; 32 tokens can finish before any visible answer.
+    [[ "$model" != Inkling-2-Mini-GGUF-llama.cpp ]] || max_tokens=256
 
     response=$(curl -fsS --max-time 60 "$base_url/v1/chat/completions" \
         -H 'Content-Type: application/json' \
-        -d "{\"model\":\"${model}\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with exactly: ready\"}],\"max_tokens\":32,\"chat_template_kwargs\":{\"enable_thinking\":false}}")
-    compact_response=${response//[[:space:]]/}
-    [[ "$compact_response" == *'"choices":'* ]]
+        -d "{\"model\":\"${model}\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with exactly: ready\"}],\"temperature\":0,\"max_tokens\":${max_tokens},\"chat_template_kwargs\":{\"enable_thinking\":false}}")
+    python3 -c '
+import json, sys
+try:
+    choice = json.load(sys.stdin)["choices"][0]
+    content = choice["message"].get("content")
+    valid = isinstance(content, str) and bool(content.strip())
+    sys.exit(0 if valid and choice.get("finish_reason") == "stop" else 1)
+except (ValueError, KeyError, IndexError, TypeError):
+    sys.exit(1)
+' <<<"$response"
 }
 
 list_profiles() {
@@ -158,7 +173,8 @@ restore_llama() {
     activate_profile "$profile" "$llama_active"
     systemctl --user daemon-reload
     systemctl --user start "$llama_service"
-    wait_for_model "$llama_url" "$model_name"
+    wait_for_model "$llama_url" "$model_name" \
+        && smoke_test "$llama_url" "$model_name"
 }
 
 switch_to_vllm() {
@@ -196,7 +212,7 @@ switch_to_llama() {
     local name=$1
     local profile model_path mmproj_path model_name host_model host_mmproj
     local previous_engine previous_vllm_profile previous_llama_profile
-    local start_time elapsed memory_after_stop
+    local start_time elapsed memory_after_stop runtime
 
     [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid llama-cpp profile name: $name"
     profile="$llama_profiles/${name}.env"
@@ -214,6 +230,15 @@ switch_to_llama() {
     host_mmproj="$HOME/model-trials/${mmproj_path#/model-trials/}"
     [[ -f "$host_model" ]] || die "checkpoint not found: $host_model"
     [[ -f "$host_mmproj" ]] || die "projector not found: $host_mmproj"
+    runtime=$(sed -n 's/^LLAMA_RUNTIME=//p' "$profile")
+    case "${runtime:-docker}" in
+        docker) ;;
+        inkling-b12649)
+            [[ -x "$HOME/model-trials/Inkling-2-Mini-GGUF/runtime-b12649/llama-server" ]] \
+                || die "Inkling runtime missing; run deploy/linux/models/inkling-2-mini/setup.sh"
+            ;;
+        *) die "unsupported llama.cpp runtime: $runtime" ;;
+    esac
 
     previous_engine=$(active_engine)
     previous_vllm_profile=$(active_profile_path "$vllm_active" || true)

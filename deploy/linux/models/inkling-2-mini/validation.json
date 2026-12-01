@@ -1,0 +1,119 @@
+{
+  "verified_at": "2026-12-01T16:25:39.081875+00:00",
+  "host": "deepvirtual",
+  "model": "Inkling-2-Mini-GGUF-llama.cpp",
+  "backend_tests_passed": 162,
+  "smoke_checks": {
+    "text": true,
+    "arithmetic": true,
+    "stream": true,
+    "vision": true,
+    "tool_call": true,
+    "long_context": true
+  },
+  "switch_log": [
+    "Stopping none before starting llama-cpp...",
+    "Old engine unloaded; GPU memory now in use: 196 MiB",
+    "Starting Inkling-2-Mini-GGUF as Inkling-2-Mini-GGUF-llama.cpp...",
+    "Inkling-2-Mini-GGUF is healthy; identity and completion checks passed in 7 seconds.",
+    "Stopping llama-cpp before starting llama-cpp...",
+    "Old engine unloaded; GPU memory now in use: 196 MiB",
+    "Starting Qwen3.8-27B-GGUF as Qwen3.8-27B-GGUF-llama.cpp...",
+    "Qwen3.8-27B-GGUF is healthy; identity and completion checks passed in 108 seconds.",
+    "Stopping llama-cpp before starting llama-cpp...",
+    "Old engine unloaded; GPU memory now in use: 196 MiB",
+    "Starting Inkling-2-Mini-GGUF as Inkling-2-Mini-GGUF-llama.cpp...",
+    "Inkling-2-Mini-GGUF is healthy; identity and completion checks passed in 7 seconds.",
+    "Stopping llama-cpp before starting vLLM...",
+    "Stopping Qwen3.5-9B-AWQ...",
+    "Old model unloaded; GPU memory now in use: 196 MiB",
+    "Starting Qwen3-8B-AWQ as Qwen3-8B-AWQ-vLLM...",
+    "Qwen3-8B-AWQ is healthy; model identity and completion checks passed in 111 seconds.",
+    "Stopping vllm before starting llama-cpp...",
+    "Old engine unloaded; GPU memory now in use: 196 MiB",
+    "Starting Inkling-2-Mini-GGUF as Inkling-2-Mini-GGUF-llama.cpp...",
+    "Inkling-2-Mini-GGUF is healthy; identity and completion checks passed in 7 seconds."
+  ],
+  "rollback_log": [
+    "Stopping llama-cpp before starting llama-cpp...",
+    "Old engine unloaded; GPU memory now in use: 196 MiB",
+    "Starting rollback-check as rollback-check...",
+    "Switch to rollback-check failed; restoring llama-cpp.",
+    "Rollback to llama-cpp succeeded.",
+    "Rollback verified: original Inkling model is active."
+  ],
+  "app": {
+    "checks": {
+      "minimal": {
+        "seconds": 2.1214299551211298,
+        "answer": "ready"
+      },
+      "low": {
+        "seconds": 1.9849364859983325,
+        "answer": "ready"
+      },
+      "medium": {
+        "seconds": 2.2626536288298666,
+        "answer": "ready"
+      },
+      "high": {
+        "seconds": 5.818373501999304,
+        "answer": "ready"
+      },
+      "max": {
+        "seconds": 5.769207815174013,
+        "answer": "ready"
+      },
+      "vision": {
+        "answer": "BORDERCORE"
+      }
+    },
+    "picker": {
+      "base_url": "http://127.0.0.1:8002/v1",
+      "llama_cpp_profile": "Inkling-2-Mini-GGUF",
+      "model": "Inkling-2-Mini-GGUF-llama.cpp",
+      "name": "Inkling 2 Mini",
+      "provider": "Thinking Machines",
+      "qwen_vision": true,
+      "reasoning_efforts": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "type": "api",
+      "vendor": "openai"
+    },
+    "load": {
+      "message": "Inkling-2-Mini-GGUF-llama.cpp is ready.",
+      "status": "OK"
+    },
+    "info_loaded": [
+      {
+        "display_name": "Inkling 2 Mini",
+        "engine": "llama.cpp",
+        "name": "Inkling-2-Mini-GGUF-llama.cpp"
+      }
+    ],
+    "unload": {
+      "message": "Local models unloaded; GPU memory is available.",
+      "status": "OK"
+    },
+    "gpu_unloaded": "memory.used [MiB], memory.free [MiB]\n196 MiB, 23929 MiB",
+    "reload": {
+      "message": "Inkling-2-Mini-GGUF-llama.cpp is ready.",
+      "status": "OK"
+    },
+    "reload_seconds": 7.256389865884557,
+    "info_final": [
+      {
+        "display_name": "Inkling 2 Mini",
+        "engine": "llama.cpp",
+        "name": "Inkling-2-Mini-GGUF-llama.cpp"
+      }
+    ],
+    "gpu_final": "memory.used [MiB], memory.free [MiB]\n18678 MiB, 5447 MiB"
+  },
+  "raw_evidence_directory": "~/model-trials/Inkling-2-Mini-GGUF/evidence/"
+}

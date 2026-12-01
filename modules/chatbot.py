@@ -689,6 +689,13 @@ class ChatBot():
                     # Only modify the first (last in reversed order) user message
                     break
 
+        # Compatible endpoints opt in by listing the effort levels they accept.
+        if model_vendor == "openai":
+            effort = self.args.get("reasoning_effort")
+            if effort in ChatBot.get_reasoning_efforts(self.model_name):
+                args = dict(args)
+                args["reasoning_effort"] = effort
+
         self.context.add(messages, prune, "user", replace_context)
 
         if model_vendor in {"openai", "openrouter"}:
@@ -1327,9 +1334,8 @@ class ChatBot():
         """
         Returns the reasoning effort levels that may be requested for a model.
 
-        Effort levels only apply to OpenRouter models. A model's
-        `reasoning_efforts` list names the levels its provider accepts; models
-        that expose the thinking toggle without such a list get the defaults.
+        OpenAI-compatible endpoints must explicitly list accepted levels.
+        OpenRouter thinking models also support the default effort list.
 
         Args:
             model_name: The name of the model to look up.
@@ -1337,12 +1343,13 @@ class ChatBot():
         Returns:
             The selectable effort levels, or an empty list if the model has none.
         """
-        if ChatBot.get_model_attribute(model_name, "vendor") != "openrouter":
+        vendor = ChatBot.get_model_attribute(model_name, "vendor")
+        if vendor not in {"openai", "openrouter"}:
             return []
         configured = ChatBot.get_model_attribute(model_name, "reasoning_efforts")
         if isinstance(configured, list):
             return [str(effort) for effort in configured]
-        if ChatBot.get_model_attribute(model_name, "thinking"):
+        if vendor == "openrouter" and ChatBot.get_model_attribute(model_name, "thinking"):
             return list(DEFAULT_OPENROUTER_REASONING_EFFORTS)
         return []
 

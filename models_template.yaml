@@ -268,6 +268,19 @@ NVIDIA-Nemotron-3-Nano-4B-BF16-vLLM:
   thinking_control: chat_template_kwargs
   vllm_profile: NVIDIA-Nemotron-3-Nano-4B-BF16
 
+# ── Thinking Machines ───────────────────────────────
+# Always reasons. Default uses low effort; higher levels can delay the answer.
+Inkling-2-Mini-GGUF-llama.cpp:
+  name: Inkling 2 Mini
+  provider: Thinking Machines
+  type: api
+  vendor: openai
+  base_url: http://127.0.0.1:8002/v1
+  api_key: not-needed
+  qwen_vision: true
+  reasoning_efforts: [minimal, low, medium, high, max]
+  llama_cpp_profile: Inkling-2-Mini-GGUF
+
 # ── Meta ────────────────────────────────────────────
 meta-llama_Meta-Llama-3.1-8B-Instruct:
   name: Llama 3.1 8B Instruct
