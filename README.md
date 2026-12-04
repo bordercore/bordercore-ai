@@ -44,6 +44,11 @@ it loads the model automatically; readiness, rollback, and **Unload local
 model** use the same workflow as the other managed models. It uses 8K context,
 one request slot, and a separately pinned runtime on loopback port 8002.
 
+The llama.cpp switcher checks NVIDIA driver access before stopping the current
+engine and includes GPU diagnostic errors in failed-switch messages. If it
+reports a driver/library version mismatch after a driver update, the runtime
+host needs a matching kernel driver loaded before local inference can start.
+
 When a local model is active, the model picker includes an **Unload local
 model** action. It stops managed inference services and releases in-process
 weights so the GPU can be used by other workloads. The selected model remains

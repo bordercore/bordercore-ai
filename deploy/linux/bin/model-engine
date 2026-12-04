@@ -34,6 +34,18 @@ die() {
     exit 1
 }
 
+gpu_memory_used() {
+    local output
+
+    # nvidia-smi can print driver failures to stdout, which command
+    # substitution otherwise hides when errexit aborts the switch.
+    output=$(nvidia-smi --id=0 --query-gpu=memory.used \
+        --format=csv,noheader,nounits 2>&1) \
+        || die "GPU check failed: $output"
+    [[ "$output" =~ ^[0-9]+$ ]] || die "Invalid GPU memory reading: $output"
+    printf '%s\n' "$output"
+}
+
 profile_value() {
     local key=$1
     local profile=$2
@@ -251,10 +263,11 @@ switch_to_llama() {
         return
     fi
 
+    # Reject an unusable driver before interrupting the current engine.
+    gpu_memory_used >/dev/null
     printf 'Stopping %s before starting llama-cpp...\n' "$previous_engine"
     systemctl --user stop "$vllm_service" "$llama_service"
-    memory_after_stop=$(nvidia-smi --query-gpu=memory.used \
-        --format=csv,noheader,nounits | head -n 1)
+    memory_after_stop=$(gpu_memory_used)
     printf 'Old engine unloaded; GPU memory now in use: %s MiB\n' "$memory_after_stop"
 
     activate_profile "$profile" "$llama_active"
