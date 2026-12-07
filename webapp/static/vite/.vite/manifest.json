@@ -11,8 +11,8 @@
     "file": "assets/markdown-it-D9jXLlIe.js",
     "name": "markdown-it"
   },
-  "_react-three-fiber.esm-Wgguynr8.js": {
-    "file": "assets/react-three-fiber.esm-Wgguynr8.js",
+  "_react-three-fiber.esm-CMoKMr9s.js": {
+    "file": "assets/react-three-fiber.esm-CMoKMr9s.js",
     "name": "react-three-fiber.esm",
     "imports": [
       "_three-DfMKHR83.js",
@@ -25,7 +25,7 @@
     "name": "three"
   },
   "front-end/entries/chatbot.tsx": {
-    "file": "dist/js/chatbot-CZaFbvoI.js",
+    "file": "dist/js/chatbot-DCA-56NA.js",
     "name": "dist/js/chatbot",
     "src": "front-end/entries/chatbot.tsx",
     "isEntry": true,
@@ -51,16 +51,16 @@
     ]
   },
   "front-end/entries/styles-css.js": {
-    "file": "dist/css/styles-DKcQzcbU.js",
+    "file": "dist/css/styles-BLekFcqd.js",
     "name": "dist/css/styles",
     "src": "front-end/entries/styles-css.js",
     "isEntry": true,
     "css": [
-      "styles-_SYo-Xzm.css"
+      "styles-C6Z65Fdu.css"
     ]
   },
   "front-end/react/components/CursorLines.tsx": {
-    "file": "assets/CursorLines-DHpYOR87.js",
+    "file": "assets/CursorLines-BTLUsvYq.js",
     "name": "CursorLines",
     "src": "front-end/react/components/CursorLines.tsx",
     "isDynamicEntry": true,
@@ -73,7 +73,7 @@
     ]
   },
   "front-end/react/components/CyberPortrait.tsx": {
-    "file": "assets/CyberPortrait-KNk70_Xb.js",
+    "file": "assets/CyberPortrait-DinmHlca.js",
     "name": "CyberPortrait",
     "src": "front-end/react/components/CyberPortrait.tsx",
     "isDynamicEntry": true,
@@ -87,13 +87,13 @@
     ]
   },
   "front-end/react/components/CyberspaceFlythrough.tsx": {
-    "file": "assets/CyberspaceFlythrough-CAbnYLiH.js",
+    "file": "assets/CyberspaceFlythrough-D2eOTPRw.js",
     "name": "CyberspaceFlythrough",
     "src": "front-end/react/components/CyberspaceFlythrough.tsx",
     "isDynamicEntry": true,
     "imports": [
       "front-end/entries/chatbot.tsx",
-      "_react-three-fiber.esm-Wgguynr8.js",
+      "_react-three-fiber.esm-CMoKMr9s.js",
       "_three-DfMKHR83.js",
       "_highlight.js-tT4pTLLQ.js",
       "_markdown-it-D9jXLlIe.js",
@@ -102,13 +102,13 @@
     ]
   },
   "front-end/react/components/GpuOrb.tsx": {
-    "file": "assets/GpuOrb-SS1ysWGG.js",
+    "file": "assets/GpuOrb-YVT0-LsP.js",
     "name": "GpuOrb",
     "src": "front-end/react/components/GpuOrb.tsx",
     "isDynamicEntry": true,
     "imports": [
       "front-end/entries/chatbot.tsx",
-      "_react-three-fiber.esm-Wgguynr8.js",
+      "_react-three-fiber.esm-CMoKMr9s.js",
       "_three-DfMKHR83.js",
       "_highlight.js-tT4pTLLQ.js",
       "_markdown-it-D9jXLlIe.js",
@@ -117,7 +117,7 @@
     ]
   },
   "front-end/react/components/NexusViz.tsx": {
-    "file": "assets/NexusViz-CGi_Ihxs.js",
+    "file": "assets/NexusViz-5EJ8I7uH.js",
     "name": "NexusViz",
     "src": "front-end/react/components/NexusViz.tsx",
     "isDynamicEntry": true,
@@ -130,7 +130,7 @@
     ]
   },
   "front-end/react/components/ProjectedFace.tsx": {
-    "file": "assets/ProjectedFace-Da6m3-Bm.js",
+    "file": "assets/ProjectedFace-DgCTEe38.js",
     "name": "ProjectedFace",
     "src": "front-end/react/components/ProjectedFace.tsx",
     "isDynamicEntry": true,
@@ -144,7 +144,7 @@
     ]
   },
   "front-end/react/components/Starfield.tsx": {
-    "file": "assets/Starfield-s0tXKmTe.js",
+    "file": "assets/Starfield-P4ExEtzv.js",
     "name": "Starfield",
     "src": "front-end/react/components/Starfield.tsx",
     "isDynamicEntry": true,
@@ -157,7 +157,7 @@
     ]
   },
   "front-end/react/components/WaveformViz.tsx": {
-    "file": "assets/WaveformViz-BQgXG9p1.js",
+    "file": "assets/WaveformViz-BRrSA0M_.js",
     "name": "WaveformViz",
     "src": "front-end/react/components/WaveformViz.tsx",
     "isDynamicEntry": true,
@@ -170,7 +170,7 @@
     ]
   },
   "local/optional.js": {
-    "file": "assets/optional-D5aC6Frm.js",
+    "file": "assets/optional-BkMcS_Kj.js",
     "name": "optional",
     "src": "local/optional.js",
     "isDynamicEntry": true,

@@ -1,4 +1,4 @@
-import{u as g,j as e,r as u}from"../dist/js/chatbot-CZaFbvoI.js";import{C as w,u as y}from"./react-three-fiber.esm-Wgguynr8.js";import{A as h,B as b}from"./three-DfMKHR83.js";import"./highlight.js-tT4pTLLQ.js";import"./markdown-it-D9jXLlIe.js";import"./katex-9YTe8vPf.js";import"../dist/css/styles-DKcQzcbU.js";const z=`
+import{u as g,j as e,r as u}from"../dist/js/chatbot-DCA-56NA.js";import{C as w,u as y}from"./react-three-fiber.esm-CMoKMr9s.js";import{A as h,B as b}from"./three-DfMKHR83.js";import"./highlight.js-tT4pTLLQ.js";import"./markdown-it-D9jXLlIe.js";import"./katex-9YTe8vPf.js";import"../dist/css/styles-BLekFcqd.js";const z=`
 vec3 mod289(vec3 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
 vec4 mod289(vec4 x) { return x - floor(x * (1.0/289.0)) * 289.0; }
 vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
