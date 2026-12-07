@@ -130,3 +130,20 @@ def test_inkling_refuses_a_crowded_gpu_before_launch(tmp_path):
     )
     assert result.returncode == 75
     assert "19999" in result.stderr
+
+
+def test_every_profile_runtime_is_known_to_the_switcher_and_launcher():
+    """A profile naming a runtime either script rejects could never start."""
+    launcher = SCRIPT.with_name("llama-cpp-server").read_text()
+    switcher = SCRIPT.read_text()
+    profiles = SCRIPT.parents[1] / "systemd/llama-cpp-profiles"
+    runtimes = {
+        line.partition("=")[2]
+        for profile in profiles.glob("*.env")
+        for line in profile.read_text().splitlines()
+        if line.startswith("LLAMA_RUNTIME=")
+    }
+    assert "docker-b13043" in runtimes
+    for runtime in runtimes:
+        assert f"    {runtime})\n" in launcher
+        assert f"{runtime})" in switcher

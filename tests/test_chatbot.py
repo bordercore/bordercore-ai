@@ -73,6 +73,29 @@ def test_compatible_endpoint_reasoning_effort_is_opt_in(effort):
         assert original == {"extra_body": {"other_option": True}}
 
 
+@pytest.mark.parametrize("thinking_on", [True, False])
+def test_toggleable_compatible_model_sends_effort_only_while_thinking(thinking_on):
+    """An effort alongside disabled thinking is a conflict some templates reject."""
+    metadata = {
+        "vendor": "openai",
+        "thinking": True,
+        "thinking_control": "chat_template_kwargs",
+        "reasoning_efforts": ["low", "high"],
+    }
+    with patch.dict("modules.chatbot.model_info", {"toggleable": metadata}):
+        bot = ChatBot(
+            model_name="toggleable", reasoning_effort="high", enable_thinking=thinking_on
+        )
+        bot.send_message_to_model_openai = MagicMock(return_value=iter(()))
+        bot.send_message_to_model("Hello")
+        expected = {
+            "extra_body": {"chat_template_kwargs": {"enable_thinking": thinking_on}}
+        }
+        if thinking_on:
+            expected["reasoning_effort"] = "high"
+        bot.send_message_to_model_openai.assert_called_once_with(expected)
+
+
 def test_compatible_reasoning_metadata_reaches_model_picker():
     """Always-reasoning local models offer efforts without a misleading toggle."""
     with patch.dict("modules.chatbot.model_info", {

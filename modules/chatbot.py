@@ -690,9 +690,16 @@ class ChatBot():
                     break
 
         # Compatible endpoints opt in by listing the effort levels they accept.
+        # A model with a thinking toggle takes an effort only while thinking is
+        # on: some chat templates reject an effort alongside disabled thinking.
         if model_vendor == "openai":
             effort = self.args.get("reasoning_effort")
-            if effort in ChatBot.get_reasoning_efforts(self.model_name):
+            can_toggle = bool(ChatBot.get_model_attribute(self.model_name, "thinking"))
+            thinking_on = bool(self.args.get("enable_thinking", False))
+            if (
+                (thinking_on or not can_toggle)
+                and effort in ChatBot.get_reasoning_efforts(self.model_name)
+            ):
                 args = dict(args)
                 args["reasoning_effort"] = effort
 

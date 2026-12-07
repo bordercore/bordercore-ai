@@ -8,7 +8,7 @@ User-scope units for the TTS and inference engines:
 | `chatterbox-tts.service`    | Chatterbox | deepvirtual  | `~/dev/bordercoreai/tts/chatterbox_tts/.venv/bin/python` (isolated 3.11 venv) |
 | `qwen3-tts.service`         | Qwen3      | deepvirtual  | `~/dev/envs/bordercoreai/bin/python`             |
 | `vllm.service`              | vLLM       | deepvirtual  | Pinned `vllm/vllm-openai` Docker image           |
-| `llama-cpp.service`         | llama.cpp  | deepvirtual  | Pinned CUDA image; pinned native runtime for Inkling |
+| `llama-cpp.service`         | llama.cpp  | deepvirtual  | Pinned CUDA images; pinned native runtime for Inkling |
 
 The three TTS units listen on port 5001 and carry `Conflicts=` entries naming
 the other two, so starting one automatically stops the others (mutex). Only one
@@ -71,14 +71,15 @@ The Docker image is pinned by digest and currently contains vLLM 0.25.0 and
 Transformers 5.13.0. The unit persists vLLM's compilation cache under
 `~/.cache/vllm` so subsequent starts avoid recompiling unchanged model graphs.
 
-The on-demand llama.cpp service exposes Qwen3.6 27B, Qwen3.8 27B, Ministral 3
-14B, and Inkling 2 Mini GGUF on `http://127.0.0.1:8002/v1`. It conflicts with vLLM and the deepvirtual
+The on-demand llama.cpp service exposes Qwen3.6 27B, Qwen3.8 27B, Qwen4
+35B-A3B, Ministral 3 14B, and Inkling 2 Mini GGUF on `http://127.0.0.1:8002/v1`. It conflicts with vLLM and the deepvirtual
 GPU TTS units because a fully offloaded 27B checkpoint uses about 17.7 GB. The shared
 `model-engine` command records the active engine, verifies the replacement's
 model identity and completion, and restores the previous engine after failure.
 
-Inkling uses its separately pinned native CUDA runtime while the other
-profiles retain the existing Docker image. See the
+Inkling uses its separately pinned native CUDA runtime and Qwen4 35B-A3B a
+newer pinned Docker image, while the other profiles retain the existing
+Docker image. See the
 [Inkling installation and operation guide](../models/inkling-2-mini/README.md)
 for its 8K context, one-request policy, GPU memory guard, and reasoning effort
 controls. Model selection starts it automatically; the shared unload action
@@ -290,6 +291,68 @@ sequence, and an 8K context.
 | Restore switch to Qwen3 8B vLLM | 114 seconds |
 
 The model is selectable in Bordercore as `Qwen3.8 27B GGUF`.
+
+### Qwen4 35B-A3B GGUF managed profile
+
+Qwen4 35B-A3B is a mixture-of-experts vision-language model: 35B parameters
+with 3B active per token, plus a separate 20B n-gram embedding table. It is
+served from the `unsloth/Qwen4-35B-A3B-GGUF` `UD-IQ4_XS` checkpoint with its
+F16 multimodal projector, stored under `~/model-trials/Qwen4-35B-A3B-GGUF`.
+
+The checkpoint is two split files that must stay side by side under their
+published names. The profile points at the first (20.5 GB, the model itself);
+llama.cpp finds the second (11.5 GB, the n-gram table) by name and reads it
+from disk on demand, so it does not occupy VRAM. That is why a 3090 can
+hold a model whose files total more than its memory.
+
+The architecture needs a newer llama.cpp than the other GGUF profiles use, so
+this profile selects `LLAMA_RUNTIME=docker-b13043`, a second pinned
+`server-cuda` image digest (build 13043). Qwen3.6, Qwen3.8, and Ministral
+keep their existing image; no global runtime upgrade is required.
+
+Install on deepvirtual from `~/dev/bordercoreai`:
+
+```sh
+bash deploy/linux/models/qwen4-35b-a3b/setup.sh
+deploy/linux/bin/model-engine switch llama-cpp Qwen4-35B-A3B-GGUF
+```
+
+The installer downloads a pinned model revision, verifies SHA-256 hashes of
+all three files, and pulls the pinned image. Add the managed entry from
+`models_template.yaml` to `models.yaml` and restart the backend.
+
+Measured on December 7, 2026, with full GPU layer offload, one sequence, and
+an 8K context:
+
+| Check | Result |
+|-------|--------|
+| Model, n-gram table, and projector disk size | 33 GB |
+| Managed switch from no engine (files in page cache) | 8 seconds |
+| Idle / post-vision VRAM | 20,739 / 20,857 MiB |
+| Text generation | 96–124 tokens per second |
+| Deterministic text | Passed (`Qwen4 ready`) |
+| Vision OCR | Passed (`BORDERCORE AI`) |
+| Short multi-turn retention | Passed (`COBALT-7391`) |
+| Thinking toggle | Passed (`reasoning_content` returned only with `enable_thinking`) |
+| Mean reasoning length at `low` / `high` / `xhigh` | 1,085 / 2,111 / 2,358 characters |
+
+About 3.4 GiB of VRAM remains free at 8K context, so the GPU must be
+otherwise idle; ComfyUI or another engine has to be stopped first. These are
+smoke checks, not an accuracy benchmark.
+
+Thinking is controlled with the same on/off toggle as Qwen3.8, plus a
+reasoning effort of `low`, `high`, or `xhigh` that applies while thinking is
+on; the model's own default is `high`. The reasoning-length row above is
+the mean of six runs per level over three prompts, so it shows that `low`
+reasons about half as much as `high` but does not separate `high` from
+`xhigh`.
+
+The model's chat template rejects contradictory settings, which llama.cpp
+reports as HTTP 500: an effort other than `off` with `enable_thinking=false`,
+`off` with `enable_thinking=true`, or an effort outside the four it knows.
+Bordercore therefore sends an effort only when the thinking toggle is on.
+
+The model is selectable in Bordercore as `Qwen4 35B-A3B GGUF`.
 
 To stop vLLM and remove its container without affecting the model files or
 other GPU services:

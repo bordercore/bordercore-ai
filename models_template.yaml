@@ -139,6 +139,19 @@ z-ai/glm-5.3-flash:
   reasoning_efforts: [low, high, max]
 
 # ── Alibaba ─────────────────────────────────────────
+Qwen4-35B-A3B-GGUF-llama.cpp:
+  name: Qwen4 35B-A3B GGUF
+  provider: Alibaba
+  type: api
+  vendor: openai
+  base_url: http://127.0.0.1:8002/v1
+  api_key: not-needed
+  thinking: true
+  thinking_control: chat_template_kwargs
+  qwen_vision: true
+  reasoning_efforts: [low, high, xhigh]
+  llama_cpp_profile: Qwen4-35B-A3B-GGUF
+
 Qwen3.8-27B-GGUF-llama.cpp:
   name: Qwen3.8 27B GGUF
   provider: Alibaba

@@ -8,14 +8,27 @@ args=(
     --n-gpu-layers "$LLAMA_GPU_LAYERS" --flash-attn on --jinja
 )
 
+image_repo=ghcr.io/ggml-org/llama.cpp:server-cuda
+
+run_docker() {
+    local digest=$1
+    exec /usr/bin/docker run --rm --name bordercore-llama-cpp --gpus all \
+        -p 127.0.0.1:8002:8080 \
+        -v "$HOME/model-trials:/model-trials:ro" \
+        "$image_repo@sha256:$digest" \
+        -m "$LLAMA_MODEL_PATH" --mmproj "$LLAMA_MMPROJ_PATH" \
+        --host 0.0.0.0 --port 8080 "${args[@]}"
+}
+
 case "${LLAMA_RUNTIME:-docker}" in
     docker)
-        exec /usr/bin/docker run --rm --name bordercore-llama-cpp --gpus all \
-            -p 127.0.0.1:8002:8080 \
-            -v "$HOME/model-trials:/model-trials:ro" \
-            ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:7b3d7834fc7307cb54f24f8869b67bfff276404c416452a48d11321bc36a81be \
-            -m "$LLAMA_MODEL_PATH" --mmproj "$LLAMA_MMPROJ_PATH" \
-            --host 0.0.0.0 --port 8080 "${args[@]}"
+        run_docker 7b3d7834fc7307cb54f24f8869b67bfff276404c416452a48d11321bc36a81be
+        ;;
+    docker-b13043)
+        # First pinned build with the qwen4_moe architecture. A split
+        # checkpoint is loaded by its first file; the n-gram table in the
+        # second split is read from disk on demand rather than held in memory.
+        run_docker 6bbf1bd33f7f5e12bbeb6d6f08c1df30367bb03727521bc222e286ee083eb5e3
         ;;
     inkling-b12649)
         # Do not evict unrelated workloads or repeatedly retry a crowded GPU.

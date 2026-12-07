@@ -244,7 +244,7 @@ switch_to_llama() {
     [[ -f "$host_mmproj" ]] || die "projector not found: $host_mmproj"
     runtime=$(sed -n 's/^LLAMA_RUNTIME=//p' "$profile")
     case "${runtime:-docker}" in
-        docker) ;;
+        docker | docker-b13043) ;;
         inkling-b12649)
             [[ -x "$HOME/model-trials/Inkling-2-Mini-GGUF/runtime-b12649/llama-server" ]] \
                 || die "Inkling runtime missing; run deploy/linux/models/inkling-2-mini/setup.sh"
