@@ -146,6 +146,61 @@ without discarding that fallback list.
 
 ## Speech to Text (STT)
 
+### Voice modes
+
+Choose **Voice mode** in the Controls sidebar. The browser remembers the
+selection, Nova activation and Custom settings. Reloading never starts an
+open recording. A saved wake-word preference waits for the device trigger.
+
+| Mode | Microphone | Reply | When to send |
+| --- | --- | --- | --- |
+| Nova (default) | Voice PE | Text | Pause |
+| Browser Dictation | Browser | Text | Pause |
+| Voice Conversation | Browser | Spoken and displayed | Pause |
+| Custom | Voice PE or browser | Choose Text to Speech for spoken replies | Turn on Pause to send (VAD) or finish manually |
+
+For click activation, use the microphone beside the message box. Wait for **Listening**
+before speaking. Click the same button again to end hands-free listening.
+In Custom with VAD disabled, **Finish & send** submits the recording. Voice PE manual
+mode also offers **Cancel**. Stop listening before changing modes.
+The Text to Speech setting applies to typed questions too.
+
+### Voice PE on Wumpus
+
+Under **Nova → Activation**, choose how the device starts a turn.
+
+* **Manual** (default) — Click **Nova** and speak when **Listening** appears.
+  Pause to send. Listening resumes after each text reply until silence or a click.
+* **Wake word** — Keep the tab visible. Wait for **Say “Okay Nabu”** beside
+  the input, say the phrase, wait for the chime and ask your question. A tap
+  on the center button also works. Each text reply opens a five-second
+  follow-up window. Silence returns to waiting for the wake word. Click the
+  button beside the input to pause or resume. The activation preference
+  survives reloads. Choose Manual to turn off automatic wake-word routing.
+* **Continuous** — Click **Nova** to start. Listening resumes through silent
+  turns until you stop, hide the tab or reach the ten-minute session limit.
+  Nearby speech can be submitted to the selected model during these turns.
+
+Wake detection runs on the Voice PE. The browser receives text from Wumpus.
+Hiding or closing the tab restores standalone spoken replies. Returning
+to the tab automatically reclaims the device in Wake word mode unless paused.
+Changing chats or models discards in-flight dictation. Each recording is
+limited to ten seconds. Wait for **Listening** before asking a follow-up.
+
+With a draft or no ready model, the transcript goes into the draft.
+Otherwise it is sent to the selected chat model, including API models.
+When using Custom with Voice PE and spoken replies, capture ends after
+one turn so playback cannot trigger another recording.
+
+This option requires the Wumpus user service `voice-pe.service` from
+`~/dev/ai_hardware_assistant`. The site at `https://ai.bordercore.com:5010`
+opens `wss://kokoro-tts.bordercore.com:5012/voice` from Wumpus. The service
+runs English Whisper on Wumpus and returns text to the requesting tab.
+Only one tab can use the device at a time. A connection failure leaves
+the browser microphone closed.
+
+### Browser microphone
+
 Speech recognition uses Hugging Face Transformers with
 [Distil-Whisper](https://huggingface.co/distil-whisper/distil-large-v3), based
 on OpenAI's [Whisper](https://github.com/openai/whisper). The model loads on
@@ -154,8 +209,8 @@ quickly. By default, it unloads after 15 minutes without a transcription to
 release its GPU memory. The timeout can be changed in Preferences, including
 an option to keep the model loaded with no timeout.
 
-For manual recording, turn **Speech to Text** on, speak, and turn it off to
-stop recording and submit the audio for transcription. When VAD is enabled,
+For manual recording, select **Custom**, choose **Browser** and disable
+**Pause to send (VAD)**. When VAD is enabled,
 voice activity detection can stop the recording automatically. VAD also
 supports voice barge-in: speaking while an answer is being generated or read
 aloud stops the active TTS playback and requests, aborts generation, and marks
@@ -176,7 +231,7 @@ without adding another model or consuming additional persistent VRAM.
 
 ### Voice latency diagnostics
 
-The controls sidebar shows timing for the latest manual or VAD voice turn:
+In browser microphone modes, the controls sidebar shows timing for the latest manual or VAD voice turn.
 
 - **ASR** runs from detected speech end to the completed transcription.
 - **ASR head start** shows how much recognition ran before the endpoint was
@@ -562,7 +617,7 @@ The **Selected Model** dropdown lets you choose which LLM the API uses to respon
 
 Toggle features on and off:
 
-- **Voice Features**: Text to Speech, Speech to Text, and VAD (Voice Activation Detection — auto-detects when you're done speaking to initiate a back-and-forth conversation).
+- **Voice mode** selects Nova, Browser Dictation, Voice Conversation, or Custom.
 - **Reasoning**: Wolfram Alpha tool calling and model thinking output.
 - **Sensors**: Motion detection from a configured external sensor.
 

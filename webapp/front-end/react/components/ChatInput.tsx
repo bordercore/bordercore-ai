@@ -1,6 +1,8 @@
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faMicrophone,
+  faStop,
   faRotateLeft,
   faPlus,
   faCircleStop,
@@ -9,7 +11,16 @@ import {
   faCodeBranch,
 } from "@fortawesome/free-solid-svg-icons";
 
+import { voiceModes, VoiceMode } from "../utils/voiceMode";
+
 interface ChatInputProps {
+  voiceMode: VoiceMode;
+  wakeArmed: boolean;
+  voiceStatus: string;
+  voiceMessage: string;
+  manualVoice: boolean;
+  onToggleVoice: () => void;
+  onCancelVoice?: () => void;
   prompt: string;
   onPromptChange: (value: string) => void;
   onSend: () => void;
@@ -26,6 +37,13 @@ interface ChatInputProps {
 }
 
 export default function ChatInput({
+  voiceMode,
+  wakeArmed,
+  voiceStatus,
+  voiceMessage,
+  manualVoice,
+  onToggleVoice,
+  onCancelVoice,
   prompt,
   onPromptChange,
   onSend,
@@ -40,6 +58,12 @@ export default function ChatInput({
   isGenerating,
   hasClipboard,
 }: ChatInputProps) {
+  const active = Boolean(voiceStatus);
+  const finish = manualVoice && voiceStatus === "Listening";
+  const action = finish ? "Finish and send" : active ? "Stop" : "Start";
+  const voiceLabel = wakeArmed ? "Pause Nova wake word" : action + " " + voiceModes[voiceMode];
+  const shortName = { nova: "Nova", dictation: "Dictate", conversation: "Talk", custom: "Custom" };
+
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Enter" && prompt.trim()) {
       event.preventDefault();
@@ -90,6 +114,20 @@ export default function ChatInput({
             <FontAwesomeIcon icon={faPaste} />
           </div>
         )}
+        <button
+          type="button"
+          className={wakeArmed ? "voice-button wake-armed" : "voice-button"}
+          aria-pressed={active}
+          aria-label={voiceLabel}
+          title={voiceLabel}
+          disabled={!active && isGenerating}
+          onClick={onToggleVoice}
+        >
+          <FontAwesomeIcon icon={active && !wakeArmed ? faStop : faMicrophone} />
+          <span aria-live="polite">
+            {finish ? "Finish & send" : voiceStatus || shortName[voiceMode]}
+          </span>
+        </button>
         <div
           className="input-action"
           onClick={() => {
@@ -104,6 +142,16 @@ export default function ChatInput({
           <FontAwesomeIcon icon={faPaperPlane} />
         </div>
       </div>
+      {(voiceMessage || onCancelVoice) && (
+        <div className="voice-message" role="status">
+          {voiceMessage || voiceStatus}
+          {onCancelVoice && (
+            <button type="button" onClick={onCancelVoice}>
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
       {disabledReason && (
         <div id="chat-input-disabled-reason" className="chat-input-disabled-reason" role="status">
           {disabledReason}

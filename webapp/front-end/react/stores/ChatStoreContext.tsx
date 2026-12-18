@@ -30,9 +30,6 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export interface Switches {
-  text2speech: boolean;
-  speech2text: boolean;
-  vad: boolean;
   wolframAlpha: boolean;
   enableThinking: boolean;
   hermesMemory: boolean;
@@ -288,9 +285,6 @@ export function ChatStoreProvider({ children, session }: ChatStoreProviderProps)
   const [model, setModel] = useState<ModelInfo>({} as ModelInfo);
   const [modelList, setModelList] = useState<ModelInfo[]>([]);
   const [switches, setSwitches] = useState<Switches>({
-    text2speech: session.speak !== undefined ? session.speak : false,
-    speech2text: false,
-    vad: false,
     wolframAlpha: false,
     enableThinking: session.enable_thinking !== undefined ? session.enable_thinking : false,
     hermesMemory:

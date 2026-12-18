@@ -6,6 +6,7 @@ import { ActiveSpokenSegment } from "../utils/spokenHighlight";
 
 interface UseAudioOptions {
   session: any;
+  onMicrophoneError: () => void;
   onSpeechResult: (text: string, voiceTurnId?: string) => boolean;
   onVoiceTurnStart: () => string;
   onSpeechEnded: (turnId: string | null) => void;
@@ -33,6 +34,7 @@ export default function useAudio(options: UseAudioOptions) {
   const {
     session,
     onSpeechResult,
+    onMicrophoneError,
     onVoiceTurnStart,
     onSpeechEnded,
     onAsrStarted,
@@ -578,6 +580,8 @@ export default function useAudio(options: UseAudioOptions) {
         })
         .catch(err => {
           microphoneEnabledRef.current = false;
+          stopMicrophoneStream();
+          onMicrophoneError();
           setNotice("");
           alert("Microphone access denied by user: " + err);
         });
@@ -587,6 +591,7 @@ export default function useAudio(options: UseAudioOptions) {
       onAsrStarted,
       onSpeechEnded,
       onSpeechResult,
+      onMicrophoneError,
       onTranscriptionReady,
       onVoiceTurnFailed,
       onVoiceTurnStart,

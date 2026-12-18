@@ -2,7 +2,19 @@ import React from "react";
 import Switch from "react-switch";
 import { Switches } from "../stores/ChatStoreContext";
 
+import {
+  novaActivations,
+  NovaActivation,
+  voiceModes,
+  VoicePreferences,
+  VoiceMode,
+  voiceSettings,
+} from "../utils/voiceMode";
+
 interface OptionsProps {
+  voicePrefs: VoicePreferences;
+  onVoiceChange: (next: VoicePreferences) => void;
+  voiceLocked: boolean;
   switches: Switches;
   onToggle: (key: keyof Switches) => void;
   /** Effort levels the selected model accepts; the selector is hidden when empty. */
@@ -17,6 +29,9 @@ interface OptionsProps {
 }
 
 export default function Options({
+  voicePrefs,
+  onVoiceChange,
+  voiceLocked,
   switches,
   onToggle,
   reasoningEfforts,
@@ -26,44 +41,106 @@ export default function Options({
   onSensorToggle,
   hermesEnabled,
 }: OptionsProps) {
+  const { mode, custom } = voicePrefs;
+  const settings = voiceSettings(voicePrefs);
+  const changeCustom = (patch: Partial<typeof custom>) =>
+    onVoiceChange({ ...voicePrefs, custom: { ...custom, ...patch } });
   return (
     <div className="options-grid">
-      {/* Voice Features */}
-      <div className="option-group">
-        <div className="option-group-title">Voice Features</div>
-        <ToggleItem
-          label="Text to Speech"
-          checked={switches.text2speech}
-          onToggle={() => onToggle("text2speech")}
-          ariaLabel="Enable Text to Speech"
-          icon={
-            <svg viewBox="0 0 24 24">
-              <path d="M13 4v16l-5-4H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h4l5-4zm6.5 8a3.5 3.5 0 0 0-2.05-3.17l.7-1.87A5.5 5.5 0 0 1 21.5 12a5.5 5.5 0 0 1-3.35 5.03l-.7-1.87A3.5 3.5 0 0 0 19.5 12zm-3-1.8A2 2 0 0 1 17.5 12a2 2 0 0 1-1.05 1.78l-.7-1.86.7-1.72z" />
-            </svg>
+      <div className="option-group voice-options">
+        <label className="option-group-title" htmlFor="voice-mode">
+          Voice mode
+        </label>
+        <select
+          id="voice-mode"
+          className="option-select"
+          value={mode}
+          disabled={voiceLocked}
+          onChange={event =>
+            onVoiceChange({ ...voicePrefs, mode: event.target.value as VoiceMode })
           }
-        />
-        <ToggleItem
-          label="Speech to Text"
-          checked={switches.speech2text}
-          onToggle={() => onToggle("speech2text")}
-          ariaLabel="Enable Speech to Text"
-          icon={
-            <svg viewBox="0 0 24 24">
-              <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm-7-3a1 1 0 1 0-2 0 9 9 0 0 0 8 8v3h2v-3a9 9 0 0 0 8-8 1 1 0 1 0-2 0 7 7 0 0 1-14 0z" />
-            </svg>
-          }
-        />
-        <ToggleItem
-          label="VAD"
-          checked={switches.vad}
-          onToggle={() => onToggle("vad")}
-          ariaLabel="Enable Speech Detection"
-          icon={
-            <svg viewBox="0 0 24 24">
-              <path d="M3 12h2v6H3v-6Zm4-8h2v14H7V4Zm4 4h2v10h-2V8Zm4 6h2v4h-2v-4Zm4-9h2v13h-2V5Z" />
-            </svg>
-          }
-        />
+        >
+          {Object.entries(voiceModes).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+        {mode === "nova" && (
+          <label className="toggle-item nova-activation">
+            <span className="toggle-label">Activation</span>
+            <select
+              className="option-select"
+              value={voicePrefs.activation}
+              disabled={voiceLocked}
+              onChange={event =>
+                onVoiceChange({ ...voicePrefs, activation: event.target.value as NovaActivation })
+              }
+            >
+              {Object.entries(novaActivations).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {mode === "custom" && (
+          <fieldset disabled={voiceLocked}>
+            <label className="toggle-item">
+              <span className="toggle-label">Microphone</span>
+              <select
+                className="option-select"
+                value={custom.microphone}
+                onChange={event =>
+                  changeCustom({
+                    microphone: event.target.value === "voice-pe" ? "voice-pe" : "browser",
+                  })
+                }
+              >
+                <option value="browser">Browser</option>
+                <option value="voice-pe">Voice PE</option>
+              </select>
+            </label>
+            <ToggleItem
+              label="Text to Speech"
+              checked={custom.speak}
+              disabled={voiceLocked}
+              onToggle={() => changeCustom({ speak: !custom.speak })}
+              ariaLabel="Enable Text to Speech"
+              icon={
+                <svg viewBox="0 0 24 24">
+                  <path d="M13 4v16l-5-4H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h4l5-4zm6.5 8a3.5 3.5 0 0 0-2.05-3.17l.7-1.87A5.5 5.5 0 0 1 21.5 12a5.5 5.5 0 0 1-3.35 5.03l-.7-1.87A3.5 3.5 0 0 0 19.5 12zm-3-1.8A2 2 0 0 1 17.5 12a2 2 0 0 1-1.05 1.78l-.7-1.86.7-1.72z" />
+                </svg>
+              }
+            />
+            <ToggleItem
+              label="Pause to send (VAD)"
+              checked={custom.vad}
+              disabled={voiceLocked}
+              onToggle={() => changeCustom({ vad: !custom.vad })}
+              ariaLabel="Enable Speech Detection"
+              icon={
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 12h2v6H3v-6Zm4-8h2v14H7V4Zm4 4h2v10h-2V8Zm4 6h2v4h-2v-4Zm4-9h2v13h-2V5Z" />
+                </svg>
+              }
+            />
+          </fieldset>
+        )}
+        <div className="voice-summary">
+          {settings.microphone === "voice-pe" ? "Voice PE" : "Browser mic"} ·{" "}
+          {settings.speak ? "Spoken replies" : "Text replies"} ·{" "}
+          {settings.vad ? "Pause to send" : "Click to send"}
+          {mode === "nova" && voicePrefs.activation === "wake" && (
+            <p>
+              Wake words go to this chat while the tab is visible. Hide the tab for spoken replies.
+            </p>
+          )}
+          {mode === "nova" && voicePrefs.activation === "continuous" && (
+            <p>Click Nova to start. Listening continues through silence for up to 10 minutes.</p>
+          )}
+        </div>
       </div>
 
       {/* Reasoning */}
@@ -161,9 +238,10 @@ interface ToggleItemProps {
   onToggle: () => void;
   ariaLabel: string;
   icon: React.ReactNode;
+  disabled?: boolean;
 }
 
-function ToggleItem({ label, checked, onToggle, ariaLabel, icon }: ToggleItemProps) {
+function ToggleItem({ label, checked, onToggle, ariaLabel, icon, disabled }: ToggleItemProps) {
   return (
     <div className="toggle-item">
       <div className="toggle-badge" aria-hidden="true">
@@ -172,6 +250,7 @@ function ToggleItem({ label, checked, onToggle, ariaLabel, icon }: ToggleItemPro
       <div className="toggle-label">{label}</div>
       <Switch
         checked={checked}
+        disabled={disabled}
         onChange={onToggle}
         aria-label={ariaLabel}
         onColor="#0a2a30"

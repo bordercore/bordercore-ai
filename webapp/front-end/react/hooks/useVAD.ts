@@ -13,7 +13,7 @@ const ONNX_WASM_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist
 
 interface VadInstance {
   pause: () => void;
-  start: () => void;
+  start: () => Promise<void> | void;
   stream: MediaStream;
 }
 
@@ -198,6 +198,7 @@ export default function useVAD(options: UseVADOptions) {
         onSpeechEnd: async (audio: Float32Array) => {
           // onSpeechRealStart should already have confirmed a valid segment.
           // Keep this as a safeguard for runtimes that omit that callback.
+          if (generation !== vadGenerationRef.current) return;
           confirmBargeIn();
           const turnId = voiceTurnIdRef.current;
           const speculativeRequest = speculativeRequestRef.current;
@@ -214,14 +215,17 @@ export default function useVAD(options: UseVADOptions) {
               speculativeRequest && speculativeRequest.revision === speculationRevisionRef.current
                 ? await speculativeRequest.promise
                 : null;
+            if (generation !== vadGenerationRef.current) return;
             if (transcript === null) {
               onAsrStarted(turnId);
               transcript = await transcribe(audio, turnId);
             }
+            if (generation !== vadGenerationRef.current) return;
             onTranscriptionReady(turnId);
             setNotice("");
             onSpeechResult(transcript, turnId || undefined);
           } catch (error) {
+            if (generation !== vadGenerationRef.current) return;
             onVoiceTurnFailed(turnId);
             console.error("VAD speech-to-text request failed:", error);
             setNotice("Speech to text failed");
@@ -250,8 +254,12 @@ export default function useVAD(options: UseVADOptions) {
       if (audioMotionRef.current) {
         audioMotionRef.current.gradient = "rainbow";
       }
+      await createdInstance.start();
+      if (generation !== vadGenerationRef.current) {
+        createdInstance.pause();
+        return;
+      }
       connectStream(createdInstance.stream);
-      createdInstance.start();
       onRuntimeStateChange({ status: "ready" });
     } catch (error) {
       if (generation !== vadGenerationRef.current) return;
@@ -289,9 +297,11 @@ export default function useVAD(options: UseVADOptions) {
     bargeInConfirmedRef.current = false;
     if (audioMotionRef.current && micStreamRef.current) {
       audioMotionRef.current.disconnectInput(micStreamRef.current, true);
+      micStreamRef.current = null;
     }
     if (vadRef.current) {
       vadRef.current.pause();
+      vadRef.current = null;
     }
   }, [audioMotionRef, cancelSpeculation, micStreamRef]);
 

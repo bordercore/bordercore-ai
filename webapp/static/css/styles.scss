@@ -1024,6 +1024,7 @@ body {
 }
 
 #prompt {
+  min-width: 0;
   flex: 1;
   padding: 0.35rem 0.5rem;
   border: none !important;
@@ -1035,6 +1036,50 @@ body {
 
   &::placeholder {
     color: var(--text-muted);
+  }
+}
+
+.voice-button {
+  display: inline-flex;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-accent);
+  border-radius: 0.55rem;
+  background: rgb(0 234 255 / 7%);
+  color: var(--accent-cyan);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.45rem;
+
+  &[aria-pressed="true"]:not(.wake-armed) {
+    border-color: rgb(251 113 133 / 45%);
+    background: rgb(251 113 133 / 10%);
+    color: #fda4af;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: currentcolor;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.voice-message {
+  margin: 0.45rem 0.5rem 0;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+
+  button {
+    margin-left: 0.75rem;
+    color: var(--accent-cyan);
+    cursor: pointer;
+    text-decoration: underline;
   }
 }
 
@@ -1546,6 +1591,33 @@ body {
     cursor: not-allowed;
     opacity: 0.45;
   }
+}
+
+.voice-options #voice-mode {
+  width: 100%;
+  max-width: none;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.nova-activation {
+  margin-top: 0.35rem;
+
+  .option-select {
+    max-width: none;
+  }
+}
+
+.voice-summary p {
+  margin-top: 0.35rem;
+  color: var(--text-primary);
+}
+
+.voice-summary {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  line-height: 1.45;
 }
 
 // ─── Nexus Visualization ─────────────────────────────────────

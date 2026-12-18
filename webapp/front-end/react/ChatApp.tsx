@@ -50,6 +50,7 @@ import ToastContainer from "./components/Toast";
 import useStreamingChat from "./hooks/useStreamingChat";
 import useAudio from "./hooks/useAudio";
 import useTtsCapabilities from "./hooks/useTtsCapabilities";
+import useVoicePE from "./hooks/useVoicePE";
 import useVAD from "./hooks/useVAD";
 import useSensor from "./hooks/useSensor";
 import useClipboardPaste from "./hooks/useClipboardPaste";
@@ -57,6 +58,12 @@ import useEvent from "./hooks/useEvent";
 import useVoiceMetrics from "./hooks/useVoiceMetrics";
 import { ActiveSpokenSegment, finishSpokenSegment } from "./utils/spokenHighlight";
 import { validateSpeechTranscript } from "./utils/speechTranscript";
+import {
+  loadVoicePreferences,
+  saveVoicePreferences,
+  voiceSettings,
+  VoicePreferences,
+} from "./utils/voiceMode";
 import { VadRuntimeState } from "./utils/vadRuntime";
 import { suggestedBranchTitle } from "./utils/conversations";
 
@@ -180,7 +187,12 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   const [ttsManagedEngine, setTtsManagedEngine] = useState(
     () => window.localStorage.getItem("ttsManagedEngine") || ""
   );
-  const vadStartupFailedRef = useRef(false);
+  const [voicePrefs, setVoicePrefs] = useState(() => loadVoicePreferences(Boolean(session.speak)));
+  const voice = voiceSettings(voicePrefs);
+  const deviceSelected = voice.microphone === "voice-pe";
+  // Never persist a live microphone session. Browser VAD owns its own stream.
+  const [browserCapture, setBrowserCapture] = useState<"off" | "manual" | "vad">("off");
+  const browserVad = browserCapture === "vad";
   const menuRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const latestAssistantIdRef = useRef<number | null>(null);
@@ -218,7 +230,31 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     [setNotice, voiceMetrics]
   );
 
+  const voicePE = useVoicePE({
+    activation: voicePrefs.mode === "nova" ? voicePrefs.activation : "manual",
+    scope: JSON.stringify([activeConversation.id, mode, model.name]),
+    generating: isGenerating,
+    onTranscript(text) {
+      if (
+        prompt ||
+        !model.name ||
+        model.loaded === false ||
+        inputIsDisabled ||
+        isGenerating ||
+        (mode === "Audio" && !audioFileTranscript)
+      ) {
+        setPrompt(previous => (previous ? previous + " " + text : text));
+        return "draft";
+      }
+      handleSpeechResult(text);
+      return "sent";
+    },
+  });
+
+  const voiceActive = voicePE.active || browserCapture !== "off";
+  const voiceLocked = (voiceActive && !voicePE.armed) || isGenerating;
   const audioHook = useAudio({
+    onMicrophoneError: () => setBrowserCapture("off"),
     session,
     onSpeechResult: handleSpeechResult,
     onVoiceTurnStart: () => voiceMetrics.beginTurn("manual"),
@@ -314,12 +350,11 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
         return;
       }
       if (state.status !== "error") return;
-      vadStartupFailedRef.current = true;
+      setBrowserCapture("off");
       setNotice(state.message);
-      setSwitches({ ...switches, vad: false });
       window.setTimeout(() => setNotice(""), 4000);
     },
-    [setNotice, setSwitches, switches]
+    [setNotice]
   );
 
   const vadHook = useVAD({
@@ -417,46 +452,17 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   useEvent("pause", handleAudioPlayerPause as EventListener, { id: "player" });
   useEvent("play", handleAudioPlayerPlay as EventListener, { id: "player" });
 
-  // --- Switch change handling ---
-  const prevSwitchesRef = useRef(switches);
-  useEffect(() => {
-    const prev = prevSwitchesRef.current;
-
-    if (prev.speech2text !== switches.speech2text) {
-      if (switches.speech2text) {
-        handleListen(true);
-      } else {
-        handleListen(false);
-      }
-    }
-
-    if (prev.vad !== switches.vad) {
-      if (switches.vad) {
-        startVAD();
-      } else {
-        if (vadStartupFailedRef.current) {
-          vadStartupFailedRef.current = false;
-        } else {
-          setVadRuntimeState({ status: "off" });
-        }
-        stopVAD();
-      }
-    }
-
-    prevSwitchesRef.current = switches;
-  }, [handleListen, startVAD, stopVAD, switches]);
-
   const previousVadConfigRef = useRef(vadConfig);
   useEffect(() => {
     if (previousVadConfigRef.current === vadConfig) return;
     previousVadConfigRef.current = vadConfig;
-    if (!switches.vad) return;
+    if (!browserVad) return;
     const restartTimer = window.setTimeout(() => {
       stopVAD();
       startVAD();
     }, 300);
     return () => window.clearTimeout(restartTimer);
-  }, [switches.vad, vadConfig, startVAD, stopVAD]);
+  }, [browserVad, vadConfig, startVAD, stopVAD]);
 
   // --- Mount effects ---
   useEffect(() => {
@@ -556,10 +562,12 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
 
   // --- Event handlers ---
   function handleSwitchMode(newMode: string) {
+    voicePE.close();
     setMode(newMode);
   }
 
   function handleChangeModel(modelName: string) {
+    voicePE.close();
     const modelType = getModelAttribute(modelName, "type");
     const requiresModelLoad =
       modelType !== "api" ||
@@ -641,6 +649,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   }
 
   function handleNewChat() {
+    voicePE.close();
     if (isGenerating) handleStopGeneration();
     audioHook.pauseAudio();
     latestAssistantIdRef.current = null;
@@ -654,6 +663,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   }
 
   function resetConversationTransientState() {
+    voicePE.close();
     audioHook.pauseAudio();
     latestAssistantIdRef.current = null;
     latestVoiceTurnIdRef.current = null;
@@ -706,31 +716,23 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   function handleSendMessage(message?: string, voiceTurnId?: string) {
     const msg = message ?? prompt;
     if (mode === "RAG") {
-      handleSendMessageRag(voiceTurnId);
+      sendMessageToChatbot(msg, { sha1sum }, false, voiceTurnId);
     } else if (mode === "Audio") {
-      handleSendMessageAudio(voiceTurnId);
+      if (audioFileTranscript)
+        sendMessageToChatbot(msg, { transcript: audioFileTranscript }, false, voiceTurnId);
     } else if (mode === "Vision") {
-      handleSendMessageVision(false, voiceTurnId);
+      handleSendMessageVision(false, voiceTurnId, msg);
     } else {
       sendMessageToChatbot(msg, {}, false, voiceTurnId);
     }
   }
 
-  function handleSendMessageRag(voiceTurnId?: string) {
-    sendMessageToChatbot(prompt, { sha1sum }, false, voiceTurnId);
-  }
-
-  function handleSendMessageAudio(voiceTurnId?: string) {
-    if (!audioFileTranscript) return;
-    sendMessageToChatbot(prompt, { transcript: audioFileTranscript }, false, voiceTurnId);
-  }
-
-  function handleSendMessageVision(regenerate = false, voiceTurnId?: string) {
+  function handleSendMessageVision(regenerate = false, voiceTurnId?: string, message = prompt) {
     if (!visionImage) return;
     const reader = new FileReader();
     reader.onload = function (event) {
       sendMessageToChatbot(
-        prompt,
+        message,
         { image: event.target!.result as string },
         regenerate,
         voiceTurnId
@@ -755,11 +757,53 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     stopGeneration();
   }
 
+  function handleVoicePreferences(next: VoicePreferences) {
+    if (voiceLocked) return;
+    voicePE.close();
+    setVadRuntimeState({ status: "off" });
+    const settings = voiceSettings(next);
+    if (settings.microphone === "voice-pe") sensorHook.toggleSensor(false);
+    if (voice.speak && !settings.speak) audioHook.pauseAudio();
+    setVoicePrefs(next);
+    saveVoicePreferences(next);
+  }
+
+  function toggleVoice() {
+    if (deviceSelected) {
+      voicePE.toggle(voice.vad);
+      return;
+    }
+    if (browserVad) {
+      stopVAD();
+      setVadRuntimeState({ status: "off" });
+      setNotice("");
+      setBrowserCapture("off");
+    } else if (voice.vad) {
+      setBrowserCapture("vad");
+      void startVAD();
+    } else {
+      const start = browserCapture === "off";
+      setBrowserCapture(start ? "manual" : "off");
+      handleListen(start);
+    }
+  }
+
+  function voiceButtonStatus() {
+    if (!voiceActive) return "";
+    if (deviceSelected) return voicePE.status;
+    if (vadRuntimeState.status === "starting") return "Starting…";
+    if (activeSpokenSegment) return "Speaking…";
+    if (isGenerating) return "Thinking…";
+    if (notice === "Waiting for speech to text") return "Transcribing…";
+    return "Listening";
+  }
+
   function handleToggleSwitch(key: keyof Switches) {
     setSwitches({ ...switches, [key]: !switches[key] });
   }
 
   function handleSensorToggle() {
+    if (deviceSelected) return setNotice("Select a browser voice mode to use the motion sensor.");
     sensorHook.toggleSensor(true);
   }
 
@@ -986,7 +1030,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
       message: JSON.stringify(messages),
       model: model.name,
       audio_speed: audioSpeed,
-      speak: switches.text2speech,
+      speak: voice.speak,
       wolfram_alpha: switches.wolframAlpha,
       enable_thinking: switches.enableThinking,
       hermes_memory: Boolean(settings.hermes_enabled) && switches.hermesMemory,
@@ -1001,7 +1045,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     if (voiceTurnId) payload.voice_turn_id = voiceTurnId;
 
     audioHook.startTTSResponse(
-      switches.text2speech,
+      voice.speak,
       ttsHost,
       ttsVoice,
       audioSpeed,
@@ -1066,14 +1110,18 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
         }
 
         audioHook.finishTTSResponse(latestVisibleContent);
-        if (!switches.text2speech) voiceMetrics.finish(voiceTurnId, "completed");
+        if (voice.speak) voicePE.close();
+        else voicePE.resume();
+        if (!voice.speak) voiceMetrics.finish(voiceTurnId, "completed");
       },
       onStreamError: (err: Error) => {
+        voicePE.close();
         voiceMetrics.finish(voiceTurnId, "failed");
         setError({ body: "Error communicating with webapp.", variant: "danger" });
         console.error("Error:", err);
       },
       onAbort: (_hasContent: boolean, reason) => {
+        voicePE.close();
         voiceMetrics.finish(
           voiceTurnId,
           reason === "barge-in" ? "interrupted" : reason === "manual" ? "cancelled" : "cancelled"
@@ -1226,6 +1274,15 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
 
           <div className="chat-input-area">
             <ChatInput
+              voiceMode={voicePrefs.mode}
+              wakeArmed={voicePE.armed}
+              voiceStatus={voiceButtonStatus()}
+              voiceMessage={deviceSelected && !voicePE.active ? voicePE.status : ""}
+              manualVoice={!voice.vad}
+              onToggleVoice={toggleVoice}
+              onCancelVoice={
+                deviceSelected && voicePE.active && !voice.vad ? () => voicePE.close() : undefined
+              }
               prompt={prompt}
               onPromptChange={setPrompt}
               onSend={() => handleSendMessage()}
@@ -1299,6 +1356,9 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
           <div className="sidebar-section" style={{ flex: 1 }}>
             <div className="sidebar-section-title">Controls</div>
             <Options
+              voicePrefs={voicePrefs}
+              onVoiceChange={handleVoicePreferences}
+              voiceLocked={voiceLocked}
               switches={switches}
               onToggle={handleToggleSwitch}
               reasoningEfforts={reasoningEfforts}
@@ -1320,12 +1380,14 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
             {gpuTelemetryVisualization === "neuralActivityConstellation" && (
               <NeuralActivityConstellation active={Boolean(model.loaded_local_models?.length)} />
             )}
-            <VoiceLatencyPanel
-              turns={voiceMetrics.turns}
-              vadConfig={vadConfig}
-              vadEnabled={switches.vad}
-              vadRuntimeState={vadRuntimeState}
-            />
+            {!deviceSelected && (
+              <VoiceLatencyPanel
+                turns={voiceMetrics.turns}
+                vadConfig={vadConfig}
+                vadEnabled={browserVad}
+                vadRuntimeState={vadRuntimeState}
+              />
+            )}
           </div>
         </div>
       </div>
