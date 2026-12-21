@@ -68,9 +68,14 @@ export default function useStreamingChat() {
         body: formData,
         signal: abortController.signal,
       })
-        .then(response => {
+        .then(async response => {
           if (!response.ok) {
-            throw new Error("Network response was not ok");
+            const detail = await response.json().catch(() => null);
+            throw new Error(
+              typeof detail?.error === "string"
+                ? detail.error
+                : `Request failed (${response.status}). Please try again.`
+            );
           }
 
           const reader = response.body!.getReader();

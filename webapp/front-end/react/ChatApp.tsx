@@ -66,6 +66,7 @@ import {
 } from "./utils/voiceMode";
 import { VadRuntimeState } from "./utils/vadRuntime";
 import { suggestedBranchTitle } from "./utils/conversations";
+import { isVideoFile, validateVisionFile } from "./utils/visionMedia";
 
 interface ChatAppProps {
   session: any;
@@ -417,17 +418,29 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     onSensorData: handleSensorData,
   });
 
+  const videoEnabled = modelList.some(item => item.model === model.name && item.video_input);
+
+  useEffect(() => {
+    if (!visionImage) {
+      setImageSrc("");
+      return;
+    }
+    const previewUrl = URL.createObjectURL(visionImage);
+    setImageSrc(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [visionImage]);
+
   const setVisionFile = useCallback(
     (file: File) => {
+      const validationError = validateVisionFile(file, videoEnabled);
+      if (validationError) {
+        setError({ body: validationError, variant: "danger" });
+        return;
+      }
+      setError("");
       setVisionImage(file);
-
-      const reader = new FileReader();
-      reader.onload = function (event) {
-        setImageSrc(event.target!.result as string);
-      };
-      reader.readAsDataURL(file);
     },
-    [setImageSrc, setVisionImage]
+    [setVisionImage, setError, videoEnabled]
   );
 
   // --- Clipboard paste hook ---
@@ -744,7 +757,17 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
 
   function handleSendMessageVision(regenerate = false, voiceTurnId?: string, message = prompt) {
     if (!visionImage) return;
+    const validationError = validateVisionFile(visionImage, videoEnabled);
+    if (validationError) {
+      setError({ body: validationError, variant: "danger" });
+      return;
+    }
+    if (isVideoFile(visionImage)) {
+      sendMessageToChatbot(message, { video: visionImage }, regenerate, voiceTurnId);
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => setError({ body: "Unable to read this image.", variant: "danger" });
     reader.onload = function (event) {
       sendMessageToChatbot(
         message,
@@ -920,9 +943,9 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   function handleImageDrop(event: React.DragEvent) {
     event.preventDefault();
     setIsDragOver(false);
-    const image = event.dataTransfer.files[0];
-    if (image && image.type.indexOf("image/") >= 0) {
-      setVisionFile(image);
+    const file = event.dataTransfer.files[0];
+    if (mode === "Vision" && file) {
+      setVisionFile(file);
     }
   }
 
@@ -1002,7 +1025,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     regenerate = false,
     voiceTurnId: string | null = null
   ) {
-    if (mode === "Vision" && getModelAttribute(model.name, "qwen_vision") === null) {
+    if (mode === "Vision" && !getModelAttribute(model.name, "qwen_vision")) {
       setError({
         body: "Error: you must load a vision model to use this feature.",
         variant: "danger",
@@ -1137,7 +1160,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
       onStreamError: (err: Error) => {
         voicePE.close();
         voiceMetrics.finish(voiceTurnId, "failed");
-        setError({ body: "Error communicating with webapp.", variant: "danger" });
+        setError({ body: err.message || "Error communicating with webapp.", variant: "danger" });
         console.error("Error:", err);
       },
       onAbort: (_hasContent: boolean, reason) => {
@@ -1285,6 +1308,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
             ragFileUploaded={ragFileUploaded}
             ragFileSize={ragFileSize}
             visionImage={visionImage}
+            videoEnabled={videoEnabled}
             copyIcon={copyIcon}
             onTranscribeAudio={handleTranscribeAudio}
             onFileUploadVision={handleFileUploadVision}

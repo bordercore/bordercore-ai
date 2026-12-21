@@ -6,7 +6,7 @@ Flask front-end that wires together several subsystems:
 
 * **RAG** – Upload, embed, and query documents.
 * **Audio** – Speech-to-text (Whisper) and text-to-speech helpers.
-* **Vision** – Multimodal image + text chat.
+* **Vision** – Multimodal image/video + text chat.
 * **Chat**  – General LLM endpoint with optional streaming.
 
 The app renders a minimal HTML/JS single-page UI (``base.html``) and exposes a
@@ -64,6 +64,7 @@ from modules.rag import RAG
 from modules.tts_manager import switch_tts_engine
 from modules.util import get_model_info
 from modules.voice_metrics import normalize_voice_metrics
+from modules.video import prepare_video
 from modules.vllm_manager import (
     get_active_vllm_model,
     hide_managed_checkpoint_duplicates,
@@ -694,7 +695,7 @@ def _store_hermes_memory(
 
 
 @app.route("/chat", methods=["POST"])
-def chat() -> Response:
+def chat() -> ResponseReturnValue:
     """
     Main chat endpoint for streaming LLM responses.
 
@@ -725,6 +726,39 @@ def chat() -> Response:
     store_params_in_session(speak, audio_speed, temperature, enable_thinking, visualization)
 
     stop_event = Event()
+
+    video = request.files.get("video")
+    if "video" in request.form:
+        return jsonify({"error": "Upload video as a file, not a URL."}), 400
+    if video is not None:
+        if "image" in request.form or len(request.files.getlist("video")) != 1:
+            return jsonify({"error": "Attach one image or one video per request."}), 400
+        if not (
+            ChatBot.get_model_attribute(model_name, "video_input") is True
+            and ChatBot.get_model_attribute(model_name, "vllm_profile")
+            and ChatBot.get_model_attribute(model_name, "vendor") == "openai"
+        ):
+            return jsonify({"error": "Select Qwen3 VL 8B Instruct AWQ for video analysis."}), 400
+        if not (isinstance(message, list) and message
+                and isinstance(message[-1], dict)
+                and message[-1].get("role") == "user"
+                and isinstance(message[-1].get("content"), str)):
+            return jsonify({"error": "Video requires a user text prompt."}), 400
+        try:
+            video_url, duration = prepare_video(video.stream, video.filename or "")
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        except RuntimeError as error:
+            return jsonify({"error": str(error)}), 503
+        prompt = message[-1]["content"]
+        message[-1]["content"] = [
+            {"type": "video_url", "video_url": {"url": video_url}},
+            {"type": "text", "text": (
+                f"This clip is {duration:.2f} seconds long, sampled to at most "
+                "16 frames across its duration. Only visuals are available; "
+                "audio is not included. Brief events may be missed.\n\n" + prompt
+            )},
+        ]
 
     if "image" in request.form:
         prompt = message[-1]["content"]
@@ -766,6 +800,7 @@ def chat() -> Response:
         url=url,
         enable_thinking=enable_thinking,
         reasoning_effort=reasoning_effort,
+        video_request=video is not None,
     )
     on_complete = None
     if memory_client is not None:

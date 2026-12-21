@@ -288,6 +288,29 @@ Support for the **Qwen3-VL** and unified Qwen vision models for analyzing
 images. Upload images, drag-and-drop them into the UI, or paste an image from
 the clipboard while Vision mode is active.
 
+For video analysis, select **Qwen3 VL 8B Instruct AWQ**, open **Vision**, and
+upload or drop an MP4, WebM, MOV, or MKV clip. A playable preview appears beside
+the conversation. Ask a question or request a summary, then send it normally.
+Keep the clip attached for follow-up questions or regeneration; attachments
+are cleared when starting or switching conversations and are not saved in chat
+history.
+
+Videos are limited to **50 MB**, **two minutes**, and dimensions up to 4096
+pixels. The backend requires `ffmpeg` and `ffprobe` on PATH. It samples at most
+16 frames across the entire clip, resizes frames to fit within 448 × 448,
+preserves the timeline, and sends native video input to vLLM. Temporary files
+are deleted after preparation. Analysis covers visuals only, without audio;
+brief actions between sampled frames can be missed. Responses are capped at
+1,024 tokens to leave room in the configured 8,192-token context; long chat
+histories can still exceed that context.
+
+The `video_input: true` flag in `models.yaml` enables video uploads separately
+from `qwen_vision`. It is currently enabled only for the managed
+`Qwen3-VL-8B-Instruct-AWQ-vLLM` entry. Other vision models continue to accept
+images. The `/chat` endpoint accepts a single multipart `video` file alongside
+the existing `message` and `model` fields; videos cannot be combined with the
+existing `image` field or supplied as remote URLs.
+
 ## Tool Calling
 
 Built-in tools include Wolfram Alpha (math), weather lookup, Govee smart-light control, music playback, and Google Calendar. Additional tools can be exposed via [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers — see `MCP_SERVERS` in `settings_template.py`.

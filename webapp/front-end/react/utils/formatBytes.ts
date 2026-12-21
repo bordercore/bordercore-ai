@@ -3,7 +3,7 @@ export function formatBytes(bytes: number, decimals = 2): string {
 
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["b", "k", "M", "G", "T", "P", "E", "Z", "Y"];
+  const sizes = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
 
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseInt((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;

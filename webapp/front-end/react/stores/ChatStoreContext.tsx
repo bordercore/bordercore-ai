@@ -143,6 +143,7 @@ export interface ModelInfo {
   thinking?: boolean;
   reasoning_efforts?: string[];
   qwen_vision?: boolean | null;
+  video_input?: boolean;
   loaded?: boolean;
   loaded_local_models?: LoadedLocalModel[];
   [key: string]: any;

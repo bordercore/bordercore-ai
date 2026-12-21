@@ -489,7 +489,9 @@ class ChatBot():
 
                 return yield_direct_mcp()
 
-            if self.args.get("wolfram_alpha", False):
+            if self.args.get("video_request"):
+                request_type = {"category": "other"}
+            elif self.args.get("wolfram_alpha", False):
                 request_type = {"category": "math"}
                 chatbot_logger.debug("Using 'math' category due to wolfram_alpha flag")
             elif self.args.get("url", None):
@@ -707,7 +709,12 @@ class ChatBot():
                 args = dict(args)
                 args["reasoning_effort"] = effort
 
-        self.context.add(messages, prune, "user", replace_context)
+        # The base64 video is not text context. Counting its bytes would erase
+        # follow-up history; the inference server enforces the token budget.
+        self.context.add(
+            messages, prune and not self.args.get("video_request", False),
+            "user", replace_context,
+        )
 
         if model_vendor in {"openai", "openrouter"}:
             response = self.send_message_to_model_openai(args)
@@ -762,6 +769,15 @@ class ChatBot():
         request_args = dict(args)
         if self.temperature is not None:
             request_args.setdefault("temperature", self.temperature)
+
+        if self.args.get("video_request"):
+            from modules.video import video_request_options
+
+            options = video_request_options()
+            request_args["max_tokens"] = options["max_tokens"]
+            request_args["extra_body"] = {
+                **(request_args.get("extra_body") or {}), **options["extra_body"],
+            }
 
         response = client.chat.completions.create(
             model=model,

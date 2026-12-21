@@ -218,6 +218,7 @@ Qwen3-VL-8B-Instruct-AWQ-vLLM:
   base_url: http://127.0.0.1:8001/v1
   api_key: not-needed
   qwen_vision: true
+  video_input: true
   vllm_profile: Qwen3-VL-8B-Instruct-AWQ
 
 Qwen3-8B-AWQ-vLLM:
