@@ -762,6 +762,7 @@ def chat() -> Response:
         stop_event=stop_event,
         temperature=temperature,
         wolfram_alpha=wolfram_alpha,
+        nova_voice=request.form.get("nova_voice") == "true",
         url=url,
         enable_thinking=enable_thinking,
         reasoning_effort=reasoning_effort,

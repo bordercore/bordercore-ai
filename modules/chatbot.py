@@ -337,6 +337,10 @@ class ChatBot():
 
         try:
             if category == "lights":
+                # Wumpus handles explicit Nova commands before chat. Never let a
+                # model reclassify other speech as permission to operate a light.
+                if self.args.get("nova_voice"):
+                    return None
                 chatbot_logger.debug("Invoking lights handler")
                 return control_lights(self, content)
 

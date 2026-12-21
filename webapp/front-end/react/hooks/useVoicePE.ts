@@ -8,7 +8,8 @@ interface Options {
   scope: string;
   activation: NovaActivation;
   generating: boolean;
-  onTranscript: (text: string) => "sent" | "draft";
+  onTranscript: (text: string, lights: boolean) => "sent" | "draft" | "lights";
+  onLights: (text: string, reply: string) => void;
 }
 
 type Turn = "wake" | "followup" | "manual" | "vad";
@@ -43,6 +44,7 @@ export default function useVoicePE(options: Options) {
     (first: Turn) => {
       if (socket.current || document.hidden) return;
       const { scope, activation } = current.current;
+      let lightingRequest = "";
       const ws = new WebSocket(endpoint);
       socket.current = ws;
       setActive(true);
@@ -86,13 +88,26 @@ export default function useVoicePE(options: Options) {
               if (activation === "wake") return requestTurn("wake");
               return close("Speech unclear. Please try again.");
             }
-            const action = current.current.onTranscript(checked.text);
+            const action = current.current.onTranscript(checked.text, result.lights === true);
+            if (action === "lights") {
+              lightingRequest = checked.text;
+              phase.current = "lights";
+              setStatus("Controlling lights…");
+              ws.send("lights");
+              return;
+            }
             if (action === "draft") return close("Transcript added to your draft.");
             if (first === "manual") return close();
             phase.current = "reply";
             setStatus("Thinking…");
             break;
           }
+          case "lights":
+            if (phase.current !== "lights" || !lightingRequest) return;
+            current.current.onLights(lightingRequest, result.text);
+            lightingRequest = "";
+            if (first === "manual") return close();
+            return requestTurn(activation === "wake" ? "followup" : "vad");
           case "empty":
             if (activation === "wake") return requestTurn("wake");
             if (activation === "continuous") return requestTurn("vad");

@@ -24,11 +24,13 @@ export function updateResponseContent(
 }
 
 export function messagesForModel(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map(message => {
-    if (!message.interrupted || message.role !== "assistant") return message;
-    return {
-      ...message,
-      content: `[This response was interrupted by the user and may not have been fully heard.]\n\n${message.content}`,
-    };
-  });
+  return messages
+    .filter(message => !message.localCommand)
+    .map(message => {
+      if (!message.interrupted || message.role !== "assistant") return message;
+      return {
+        ...message,
+        content: `[This response was interrupted by the user and may not have been fully heard.]\n\n${message.content}`,
+      };
+    });
 }

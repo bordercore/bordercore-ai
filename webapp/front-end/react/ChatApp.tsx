@@ -234,7 +234,7 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
     activation: voicePrefs.mode === "nova" ? voicePrefs.activation : "manual",
     scope: JSON.stringify([activeConversation.id, mode, model.name]),
     generating: isGenerating,
-    onTranscript(text) {
+    onTranscript(text, lights) {
       if (
         prompt ||
         !model.name ||
@@ -246,8 +246,23 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
         setPrompt(previous => (previous ? previous + " " + text : text));
         return "draft";
       }
-      handleSpeechResult(text);
+      if (voicePrefs.mode === "nova" && mode === "Chat") {
+        if (lights) return "lights";
+        sendMessageToChatbot(text, { nova_voice: true });
+      } else {
+        handleSpeechResult(text);
+      }
       return "sent";
+    },
+    onLights(text, reply) {
+      const questionId = nextId();
+      const replyId = nextId();
+      setChatHistory(previous => [
+        ...previous,
+        { id: questionId, role: "user", content: text, localCommand: true },
+        { id: replyId, role: "assistant", content: reply, localCommand: true },
+      ]);
+      setError("");
     },
   });
 
@@ -742,6 +757,11 @@ export default function ChatApp({ session, settings, controlValue }: ChatAppProp
   }
 
   function handleRegenerate() {
+    if (chatHistory.at(-1)?.localCommand) {
+      setNotice("Speak a new lighting command to change the lights.");
+      window.setTimeout(() => setNotice(""), 3000);
+      return;
+    }
     if (mode === "Vision") {
       handleSendMessageVision(true);
     } else {

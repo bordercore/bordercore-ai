@@ -215,6 +215,13 @@ def test_handle_response_inference_enabled():
     inference.context.add.assert_called_once_with("Hi", True)
 
 
+def test_nova_voice_does_not_use_legacy_lights_handler(chatbot):
+    chatbot.args["nova_voice"] = True
+    with patch("modules.chatbot.control_lights") as control:
+        assert chatbot.get_message_handler("lights", "Don't turn off the lights") is None
+        control.assert_not_called()
+
+
 def test_handle_message_lights(chatbot):
     """Lights requests should run the tool, update message content, then call the model."""
     chatbot.get_request_type = MagicMock(return_value={"category": "lights"})

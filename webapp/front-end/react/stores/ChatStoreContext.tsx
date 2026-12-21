@@ -23,6 +23,7 @@ export interface ChatMessage {
   role: "system" | "user" | "assistant";
   thinking?: string;
   interrupted?: boolean;
+  localCommand?: boolean;
 }
 
 const INITIAL_MESSAGES: ChatMessage[] = [

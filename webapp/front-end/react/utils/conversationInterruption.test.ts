@@ -16,6 +16,16 @@ const history: ChatMessage[] = [
 ];
 
 describe("conversation interruption", () => {
+  it("keeps local lighting commands and replies out of model requests", () => {
+    expect(
+      messagesForModel([
+        ...history,
+        { id: 6, role: "user", content: "Turn on the office lights", localCommand: true },
+        { id: 7, role: "assistant", content: "Office lights, on.", localCommand: true },
+      ])
+    ).toEqual(history);
+  });
+
   it("marks only the response associated with the interrupted turn", () => {
     const updated = markResponseInterrupted(history, 5);
 

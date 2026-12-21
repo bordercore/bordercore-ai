@@ -188,7 +188,15 @@ Changing chats or models discards in-flight dictation. Each recording is
 limited to ten seconds. Wait for **Listening** before asking a follow-up.
 
 With a draft or no ready model, the transcript goes into the draft.
-Otherwise it is sent to the selected chat model, including API models.
+In **Chat** with **Nova** selected, Wumpus handles explicit Govee commands
+such as “Turn on the office lights”, “Make the light bars purple” and
+“Set the living room lights to warm white”. Use an empty draft and a ready
+model. Nova displays the command and result in chat and excludes both from
+model requests. Drafts do not operate lights. Regenerating a lighting reply
+cannot repeat the action. The Wumpus controller uses LAN or Govee's cloud.
+The Table Lamp is separate from both rooms and included in “all the lights”.
+
+Other transcripts go to the selected chat model, including API models.
 When using Custom with Voice PE and spoken replies, capture ends after
 one turn so playback cannot trigger another recording.
 
