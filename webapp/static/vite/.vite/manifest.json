@@ -11,8 +11,8 @@
     "file": "assets/markdown-it-D9jXLlIe.js",
     "name": "markdown-it"
   },
-  "_react-three-fiber.esm-CMoKMr9s.js": {
-    "file": "assets/react-three-fiber.esm-CMoKMr9s.js",
+  "_react-three-fiber.esm-cSP8luCX.js": {
+    "file": "assets/react-three-fiber.esm-cSP8luCX.js",
     "name": "react-three-fiber.esm",
     "imports": [
       "_three-DfMKHR83.js",
@@ -25,7 +25,7 @@
     "name": "three"
   },
   "front-end/entries/chatbot.tsx": {
-    "file": "dist/js/chatbot-DCA-56NA.js",
+    "file": "dist/js/chatbot-DpLityKs.js",
     "name": "dist/js/chatbot",
     "src": "front-end/entries/chatbot.tsx",
     "isEntry": true,
@@ -47,20 +47,20 @@
       "local/optional.js"
     ],
     "css": [
-      "chatbot-D0n-wLIZ.css"
+      "chatbot-D2vd3Esz.css"
     ]
   },
   "front-end/entries/styles-css.js": {
-    "file": "dist/css/styles-BLekFcqd.js",
+    "file": "dist/css/styles-CIaSHrQr.js",
     "name": "dist/css/styles",
     "src": "front-end/entries/styles-css.js",
     "isEntry": true,
     "css": [
-      "styles-C6Z65Fdu.css"
+      "styles-Bn0-hf3_.css"
     ]
   },
   "front-end/react/components/CursorLines.tsx": {
-    "file": "assets/CursorLines-BTLUsvYq.js",
+    "file": "assets/CursorLines-DnMIHt8l.js",
     "name": "CursorLines",
     "src": "front-end/react/components/CursorLines.tsx",
     "isDynamicEntry": true,
@@ -73,7 +73,7 @@
     ]
   },
   "front-end/react/components/CyberPortrait.tsx": {
-    "file": "assets/CyberPortrait-DinmHlca.js",
+    "file": "assets/CyberPortrait-vq6fuM3r.js",
     "name": "CyberPortrait",
     "src": "front-end/react/components/CyberPortrait.tsx",
     "isDynamicEntry": true,
@@ -87,13 +87,13 @@
     ]
   },
   "front-end/react/components/CyberspaceFlythrough.tsx": {
-    "file": "assets/CyberspaceFlythrough-D2eOTPRw.js",
+    "file": "assets/CyberspaceFlythrough-w2FlEuAj.js",
     "name": "CyberspaceFlythrough",
     "src": "front-end/react/components/CyberspaceFlythrough.tsx",
     "isDynamicEntry": true,
     "imports": [
       "front-end/entries/chatbot.tsx",
-      "_react-three-fiber.esm-CMoKMr9s.js",
+      "_react-three-fiber.esm-cSP8luCX.js",
       "_three-DfMKHR83.js",
       "_highlight.js-tT4pTLLQ.js",
       "_markdown-it-D9jXLlIe.js",
@@ -102,13 +102,13 @@
     ]
   },
   "front-end/react/components/GpuOrb.tsx": {
-    "file": "assets/GpuOrb-YVT0-LsP.js",
+    "file": "assets/GpuOrb-BTrAjZPa.js",
     "name": "GpuOrb",
     "src": "front-end/react/components/GpuOrb.tsx",
     "isDynamicEntry": true,
     "imports": [
       "front-end/entries/chatbot.tsx",
-      "_react-three-fiber.esm-CMoKMr9s.js",
+      "_react-three-fiber.esm-cSP8luCX.js",
       "_three-DfMKHR83.js",
       "_highlight.js-tT4pTLLQ.js",
       "_markdown-it-D9jXLlIe.js",
@@ -117,7 +117,7 @@
     ]
   },
   "front-end/react/components/NexusViz.tsx": {
-    "file": "assets/NexusViz-5EJ8I7uH.js",
+    "file": "assets/NexusViz-CCH4AGiC.js",
     "name": "NexusViz",
     "src": "front-end/react/components/NexusViz.tsx",
     "isDynamicEntry": true,
@@ -130,7 +130,7 @@
     ]
   },
   "front-end/react/components/ProjectedFace.tsx": {
-    "file": "assets/ProjectedFace-DgCTEe38.js",
+    "file": "assets/ProjectedFace-D-XJEbsZ.js",
     "name": "ProjectedFace",
     "src": "front-end/react/components/ProjectedFace.tsx",
     "isDynamicEntry": true,
@@ -144,7 +144,7 @@
     ]
   },
   "front-end/react/components/Starfield.tsx": {
-    "file": "assets/Starfield-P4ExEtzv.js",
+    "file": "assets/Starfield-aiZ5dQD_.js",
     "name": "Starfield",
     "src": "front-end/react/components/Starfield.tsx",
     "isDynamicEntry": true,
@@ -157,7 +157,7 @@
     ]
   },
   "front-end/react/components/WaveformViz.tsx": {
-    "file": "assets/WaveformViz-BRrSA0M_.js",
+    "file": "assets/WaveformViz-CPQ5Zkna.js",
     "name": "WaveformViz",
     "src": "front-end/react/components/WaveformViz.tsx",
     "isDynamicEntry": true,
@@ -170,7 +170,7 @@
     ]
   },
   "local/optional.js": {
-    "file": "assets/optional-BkMcS_Kj.js",
+    "file": "assets/optional-DK5ka0Gl.js",
     "name": "optional",
     "src": "local/optional.js",
     "isDynamicEntry": true,
